@@ -1,0 +1,34 @@
+{
+  "expo": {
+    "name": "ChinaGo",
+    "slug": "chinago",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "chinago",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "app.chinago.mobile"
+    },
+    "android": {
+      "package": "app.chinago.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#F5F5F0"
+      }
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "ChinaGo uses your selected screenshots to identify places you want to visit in China.",
+          "cameraPermission": "ChinaGo uses your camera only when you choose to photograph a place or sign to identify it.",
+          "microphonePermission": false
+        }
+      ],
+      "@clerk/expo"
+    ]
+  }
+}

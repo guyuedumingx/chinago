@@ -1,0 +1,266 @@
+openapi: 3.1.0
+info:
+  title: ChinaGo API
+  version: 1.0.0-draft
+  description: Contract for the ChinaGo mobile MVP. The current starter code may need refactoring to match this contract.
+servers:
+  - url: https://api.example.com
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        '200':
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok: { type: boolean, const: true }
+                  version: { type: string }
+  /v1/resolve:
+    post:
+      summary: Resolve text, link or image to a China place
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [kind, requestId, clientId]
+              properties:
+                kind:
+                  type: string
+                  enum: [text, link, image]
+                requestId:
+                  type: string
+                clientId:
+                  type: string
+                value:
+                  type: string
+                  maxLength: 4000
+                note:
+                  type: string
+                  maxLength: 500
+                cityHint:
+                  type: string
+                  maxLength: 100
+                image:
+                  type: string
+                  contentMediaType: image/jpeg
+                  contentEncoding: binary
+      responses:
+        '200':
+          description: Resolved or unverified result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceResult'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '413':
+          description: Image too large
+        '415':
+          description: Unsupported media type
+        '429':
+          description: Rate limited
+        '502':
+          description: Resolver dependency failure
+  /v1/resolutions/{resolutionId}:
+    get:
+      summary: Get an existing resolution
+      parameters:
+        - in: path
+          name: resolutionId
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Resolution
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceResult'
+        '404': { description: Not found }
+  /v1/resolutions/{resolutionId}/feedback:
+    post:
+      summary: Submit resolution correction feedback
+      parameters:
+        - in: path
+          name: resolutionId
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type]
+              properties:
+                type:
+                  type: string
+                  enum: [correct, wrong_branch, wrong_place, address_wrong, closed_or_moved, none_match]
+                correctPlaceId:
+                  type: string
+                comment:
+                  type: string
+                  maxLength: 500
+      responses:
+        '204': { description: Accepted }
+  /v1/me:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: Current ChinaGo user/account state
+      responses:
+        '200':
+          description: Current user
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  userId: { type: string }
+                  plan: { type: string }
+                  entitlementStatus: { type: string }
+        '401': { description: Unauthorized }
+  /v1/saved:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: List cloud saved places
+      responses:
+        '200':
+          description: Saved places
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SavedPlace'
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Save a canonical place
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [placeId]
+              properties:
+                placeId: { type: string }
+                note: { type: string, maxLength: 1000 }
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedPlace'
+  /v1/saved/{placeId}:
+    delete:
+      security: [{ bearerAuth: [] }]
+      summary: Remove a saved place
+      parameters:
+        - in: path
+          name: placeId
+          required: true
+          schema: { type: string }
+      responses:
+        '204': { description: Removed }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Place:
+      type: object
+      required: [id, nameZh, city]
+      properties:
+        id: { type: string }
+        provider: { type: [string, 'null'] }
+        providerPlaceId: { type: [string, 'null'] }
+        nameZh: { type: string }
+        nameEn: { type: [string, 'null'] }
+        pinyin: { type: [string, 'null'] }
+        branchZh: { type: [string, 'null'] }
+        branchEn: { type: [string, 'null'] }
+        addressZh: { type: [string, 'null'] }
+        addressEn: { type: [string, 'null'] }
+        city: { type: string }
+        district: { type: [string, 'null'] }
+        category: { type: [string, 'null'] }
+        phone: { type: [string, 'null'] }
+        latitude: { type: [number, 'null'] }
+        longitude: { type: [number, 'null'] }
+    Candidate:
+      type: object
+      required: [place, confidence, matchReasons]
+      properties:
+        place: { $ref: '#/components/schemas/Place' }
+        confidence: { type: number, minimum: 0, maximum: 1 }
+        matchReasons:
+          type: array
+          items: { type: string }
+    PlaceResult:
+      type: object
+      required: [resolutionId, status, confidence, place, actions, evidence, createdAt]
+      properties:
+        resolutionId: { type: string }
+        status:
+          type: string
+          enum: [verified, likely, ambiguous, unverified]
+        confidence: { type: number, minimum: 0, maximum: 1 }
+        place:
+          oneOf:
+            - $ref: '#/components/schemas/Place'
+            - type: 'null'
+        candidates:
+          type: array
+          maxItems: 5
+          items: { $ref: '#/components/schemas/Candidate' }
+        actions:
+          type: object
+          required: [taxiText, amapSearchText]
+          properties:
+            taxiText: { type: string }
+            amapSearchText: { type: string }
+            amapPoiId: { type: [string, 'null'] }
+        evidence:
+          type: object
+          required: [structuredProviderVerified, matchReasons]
+          properties:
+            structuredProviderVerified: { type: boolean }
+            matchReasons:
+              type: array
+              items: { type: string }
+            warnings:
+              type: array
+              items: { type: string }
+            lastCheckedAt: { type: [string, 'null'], format: date-time }
+        createdAt: { type: string, format: date-time }
+    SavedPlace:
+      type: object
+      required: [id, place, createdAt]
+      properties:
+        id: { type: string }
+        place: { $ref: '#/components/schemas/Place' }
+        note: { type: [string, 'null'] }
+        createdAt: { type: string, format: date-time }
+    Error:
+      type: object
+      required: [error, code]
+      properties:
+        error: { type: string }
+        code: { type: string }
+        requestId: { type: [string, 'null'] }

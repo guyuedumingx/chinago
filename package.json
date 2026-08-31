@@ -1,0 +1,22 @@
+{
+  "name": "chinago",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/mobile",
+    "apps/api"
+  ],
+  "scripts": {
+    "mobile": "npm run start -w @chinago/mobile",
+    "ios": "npm run ios -w @chinago/mobile",
+    "android": "npm run android -w @chinago/mobile",
+    "api": "npm run dev -w @chinago/api",
+    "deploy:api": "npm run deploy -w @chinago/api",
+    "check": "npm run typecheck -w @chinago/mobile && npm run typecheck -w @chinago/api",
+    "smoke": "node --experimental-strip-types scripts/smoke.mjs",
+    "verify:api": "npm exec -w @chinago/api -- wrangler deploy --dry-run"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  }
+}

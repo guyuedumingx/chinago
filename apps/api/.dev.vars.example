@@ -1,0 +1,13 @@
+STORE_SOURCE_IMAGES=false
+
+# Optional for the public decode MVP. Without this, AI can still extract clues,
+# but results cannot be promoted to a structured AMap-verified POI.
+AMAP_WEB_KEY=
+
+# Clerk is required only for protected sync/account endpoints.
+CLERK_PUBLISHABLE_KEY=
+CLERK_SECRET_KEY=
+# PEM public key from Clerk Dashboard. Use \n escapes when storing as a single-line secret.
+CLERK_JWT_KEY=
+# Optional comma-separated authorized parties for web clients. Native clients may leave blank.
+CLERK_AUTHORIZED_PARTIES=

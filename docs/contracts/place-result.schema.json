@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://chinago.app/schemas/place-result.json",
+  "title": "PlaceResult",
+  "type": "object",
+  "required": [
+    "resolutionId",
+    "status",
+    "confidence",
+    "place",
+    "actions",
+    "evidence",
+    "createdAt"
+  ],
+  "properties": {
+    "resolutionId": { "type": "string", "minLength": 1 },
+    "status": {
+      "type": "string",
+      "enum": ["verified", "likely", "ambiguous", "unverified"]
+    },
+    "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+    "place": {
+      "type": ["object", "null"],
+      "required": ["id", "nameZh", "city"],
+      "properties": {
+        "id": { "type": "string" },
+        "provider": { "type": ["string", "null"] },
+        "providerPlaceId": { "type": ["string", "null"] },
+        "nameZh": { "type": "string" },
+        "nameEn": { "type": ["string", "null"] },
+        "pinyin": { "type": ["string", "null"] },
+        "branchZh": { "type": ["string", "null"] },
+        "branchEn": { "type": ["string", "null"] },
+        "addressZh": { "type": ["string", "null"] },
+        "addressEn": { "type": ["string", "null"] },
+        "city": { "type": "string" },
+        "district": { "type": ["string", "null"] },
+        "category": { "type": ["string", "null"] },
+        "phone": { "type": ["string", "null"] },
+        "latitude": { "type": ["number", "null"] },
+        "longitude": { "type": ["number", "null"] }
+      },
+      "additionalProperties": false
+    },
+    "candidates": {
+      "type": "array",
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "required": ["place", "confidence", "matchReasons"],
+        "properties": {
+          "place": { "$ref": "#/$defs/placeCandidate" },
+          "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+          "matchReasons": {
+            "type": "array",
+            "items": { "type": "string", "maxLength": 160 }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "actions": {
+      "type": "object",
+      "required": ["taxiText", "amapSearchText"],
+      "properties": {
+        "taxiText": { "type": "string" },
+        "amapSearchText": { "type": "string" },
+        "amapPoiId": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    },
+    "evidence": {
+      "type": "object",
+      "required": ["structuredProviderVerified", "matchReasons"],
+      "properties": {
+        "structuredProviderVerified": { "type": "boolean" },
+        "matchReasons": {
+          "type": "array",
+          "items": { "type": "string", "maxLength": 160 }
+        },
+        "warnings": {
+          "type": "array",
+          "items": { "type": "string", "maxLength": 200 }
+        },
+        "lastCheckedAt": { "type": ["string", "null"], "format": "date-time" }
+      },
+      "additionalProperties": false
+    },
+    "createdAt": { "type": "string", "format": "date-time" }
+  },
+  "$defs": {
+    "placeCandidate": {
+      "type": "object",
+      "required": ["id", "nameZh", "city"],
+      "properties": {
+        "id": { "type": "string" },
+        "nameZh": { "type": "string" },
+        "nameEn": { "type": ["string", "null"] },
+        "branchZh": { "type": ["string", "null"] },
+        "addressZh": { "type": ["string", "null"] },
+        "city": { "type": "string" },
+        "district": { "type": ["string", "null"] },
+        "latitude": { "type": ["number", "null"] },
+        "longitude": { "type": ["number", "null"] }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}
