@@ -116,7 +116,7 @@ export default function HomeScreen() {
             <View style={styles.promiseGrid}>
               <Promise number="01" title="Exact Chinese name" text="Not just a translation — the local POI and branch when we can verify it." />
               <Promise number="02" title="Ready for AMap & DiDi" text="Copy the text Chinese apps and drivers actually understand." />
-              <Promise number="03" title="Confidence, not guesses" text="We show when a place is verified, likely, or only an AI estimate." />
+              <Promise number="03" title="Confidence, not guesses" text="We separate confidence from verified, likely, ambiguous, and unverified states." />
             </View>
           </View>
 

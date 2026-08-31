@@ -1,5 +1,7 @@
 # 13 — Current Starter Code Audit
 
+> Implementation update: the trustworthy resolution-contract work in items 1–8 and 11 below has now been implemented in the starter. The numbered findings remain as historical acceptance criteria; `docs/contracts/openapi.yaml`, migration `0002_resolution_contract_v2.sql`, and the resolver tests describe the current behavior. Live-provider benchmarking, real-device builds, production rate limiting, and account-backed cloud sync remain open.
+
 The current repository is useful scaffolding, but it should not be treated as production-ready. The next coding agent should fix these items before broad feature work.
 
 ## Good foundations already present
@@ -121,4 +123,3 @@ Contents:
 6. resolver unit fixtures;
 7. SSRF-safe URL behavior or disable server fetch temporarily;
 8. tests.
-

@@ -6,7 +6,6 @@
     "orientation": "portrait",
     "scheme": "chinago",
     "userInterfaceStyle": "light",
-    "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "app.chinago.mobile"

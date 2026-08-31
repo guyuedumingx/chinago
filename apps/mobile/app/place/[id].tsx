@@ -5,6 +5,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-n
 import { ConfidenceBadge } from '@/components/ConfidenceBadge';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { Screen } from '@/components/Screen';
+import { submitFeedback } from '@/lib/api';
 import { canShowAppleMaps, openAmap, openAppleMaps } from '@/lib/maps';
 import { usePlaces } from '@/store/places';
 import { getRememberedPlace } from '@/store/sessionResults';
@@ -13,10 +14,11 @@ import { colors, radii, spacing } from '@/theme';
 export default function PlaceDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { get, save, remove, isSaved } = usePlaces();
-  const place = (id && (getRememberedPlace(id) || get(id))) || undefined;
+  const result = (id && (getRememberedPlace(id) || get(id))) || undefined;
   const [copied, setCopied] = useState<string | null>(null);
+  const [feedbackStatus, setFeedbackStatus] = useState<'idle' | 'sent' | 'error'>('idle');
 
-  if (!place) {
+  if (!result) {
     return (
       <Screen style={styles.center}>
         <Text style={styles.missingTitle}>This place is no longer in the session.</Text>
@@ -26,6 +28,7 @@ export default function PlaceDetailScreen() {
     );
   }
 
+  const { place } = result;
   const saved = isSaved(place.id);
   const copy = async (label: string, value: string) => {
     await Clipboard.setStringAsync(value);
@@ -38,37 +41,51 @@ export default function PlaceDetailScreen() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.headerCard}>
           <Text style={styles.location}>{place.city}{place.district ? ` · ${place.district}` : ''}</Text>
-          <Text style={styles.nameEn}>{place.nameEn}</Text>
-          <Text style={styles.nameZh}>{place.nameZh}{place.branch ? `（${place.branch}）` : ''}</Text>
+          <Text style={styles.nameEn}>{place.nameEn || place.pinyin || place.nameZh}</Text>
+          <Text style={styles.nameZh}>{place.nameZh}{place.branchZh ? `（${place.branchZh}）` : ''}</Text>
           {place.category ? <Text style={styles.category}>{place.category}</Text> : null}
-          <ConfidenceBadge confidence={place.confidence} verification={place.verification} />
+          <ConfidenceBadge confidence={result.confidence} verificationStatus={result.verificationStatus} />
         </View>
 
         <View style={styles.section}>
           <Text style={styles.sectionEyebrow}>USE IN CHINA</Text>
-          <DataRow label="Chinese name" value={`${place.nameZh}${place.branch ? `（${place.branch}）` : ''}`} action="Copy" onPress={() => void copy('Chinese name', `${place.nameZh}${place.branch ? `（${place.branch}）` : ''}`)} />
-          <DataRow label="Chinese address" value={place.addressZh} action="Copy" onPress={() => void copy('Address', place.addressZh)} />
-          <DataRow label="Show a driver" value={place.taxiText} action="Copy" onPress={() => void copy('Taxi text', place.taxiText)} last />
+          <DataRow label="Chinese name" value={`${place.nameZh}${place.branchZh ? `（${place.branchZh}）` : ''}`} action="Copy" onPress={() => void copy('Chinese name', `${place.nameZh}${place.branchZh ? `（${place.branchZh}）` : ''}`)} />
+          <DataRow label="Chinese address" value={place.addressZh || 'Address unavailable'} action="Copy" onPress={() => void copy('Address', place.addressZh || '')} />
+          <DataRow label="Show a driver" value={result.actions.taxiText} action="Copy" onPress={() => void copy('Taxi text', result.actions.taxiText)} last />
         </View>
 
         <View style={styles.actions}>
-          <PrimaryButton label="Open in AMap ↗" onPress={() => void openAmap(place)} />
-          {canShowAppleMaps ? <PrimaryButton label="Open in Apple Maps" variant="secondary" onPress={() => void openAppleMaps(place)} /> : null}
+          <PrimaryButton label="Open in AMap ↗" onPress={() => void openAmap(result)} />
+          {canShowAppleMaps ? <PrimaryButton label="Open in Apple Maps" variant="secondary" onPress={() => void openAppleMaps(result)} /> : null}
           <PrimaryButton
             label={saved ? 'Remove from Saved' : 'Save for my trip'}
             variant="secondary"
-            onPress={() => void (saved ? remove(place.id) : save(place))}
+            onPress={() => void (saved ? remove(place.id) : save(result))}
           />
         </View>
 
         <View style={styles.explain}>
-          <Text style={styles.explainTitle}>Why confidence matters</Text>
-          <Text style={styles.explainText}>
-            “Verified match” means the backend matched your source to a structured POI candidate. “AI estimate” means we could read clues but could not verify the exact place — don’t use it blindly for a taxi.
-          </Text>
+          <Text style={styles.explainTitle}>Why this match</Text>
+          {result.evidence.matchReasons.map((reason) => <Text key={reason} style={styles.explainText}>✓ {reason}</Text>)}
+          {result.evidence.warnings.map((warning) => <Text key={warning} style={styles.warningText}>△ {warning}</Text>)}
+          {result.evidence.lastCheckedAt ? <Text style={styles.checked}>Checked {new Date(result.evidence.lastCheckedAt).toLocaleDateString()}</Text> : null}
         </View>
 
-        {place.sourceSummary ? <Text style={styles.source}>{place.sourceSummary}</Text> : null}
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            if (feedbackStatus === 'sent') return;
+            void submitFeedback(result.resolutionId, 'wrong_place')
+              .then(() => setFeedbackStatus('sent'))
+              .catch(() => setFeedbackStatus('error'));
+          }}
+          style={styles.feedback}
+        >
+          <Text style={styles.feedbackText}>
+            {feedbackStatus === 'sent' ? 'Thanks — feedback sent' : feedbackStatus === 'error' ? 'Couldn’t send — tap to retry' : 'Wrong place?'}
+          </Text>
+        </Pressable>
+        <Text style={styles.source}>Resolution {result.resolutionId}</Text>
         <Text style={styles.platformNote}>{Platform.OS === 'ios' ? 'Tip: Apple Maps can be useful in China, but keep the Chinese place name for local apps.' : 'Tip: Keep the Chinese place name copied when switching between local apps.'}</Text>
       </ScrollView>
       {copied ? <View style={styles.toast}><Text style={styles.toastText}>✓ {copied} copied</Text></View> : null}
@@ -111,6 +128,10 @@ const styles = StyleSheet.create({
   explain: { backgroundColor: colors.accentSoft, borderRadius: radii.lg, padding: 18 },
   explainTitle: { color: colors.accent, fontSize: 14, fontWeight: '800' },
   explainText: { color: '#3C5E52', fontSize: 13, lineHeight: 19, marginTop: 6 },
+  warningText: { color: colors.warning, fontSize: 13, lineHeight: 19, marginTop: 6 },
+  checked: { color: colors.textMuted, fontSize: 11, marginTop: 9 },
+  feedback: { minHeight: 44, justifyContent: 'center', alignItems: 'center' },
+  feedbackText: { color: colors.accent, fontSize: 14, fontWeight: '800' },
   source: { color: colors.textMuted, fontSize: 11, lineHeight: 17, paddingHorizontal: 4 },
   platformNote: { color: colors.textMuted, fontSize: 11, lineHeight: 17, paddingHorizontal: 4 },
   toast: { position: 'absolute', left: 24, right: 24, bottom: 26, backgroundColor: colors.black, borderRadius: radii.md, paddingVertical: 14, paddingHorizontal: 18, alignItems: 'center' },

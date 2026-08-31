@@ -1,11 +1,17 @@
-import type { PlaceResult } from '@/types';
+import type { PlaceResult, ResolvedPlaceResult } from '@/types';
 
-const cache = new Map<string, PlaceResult>();
+const resolutions = new Map<string, PlaceResult>();
+const places = new Map<string, ResolvedPlaceResult>();
 
-export function rememberPlace(place: PlaceResult) {
-  cache.set(place.id, place);
+export function rememberResolution(result: PlaceResult) {
+  resolutions.set(result.resolutionId, result);
+  if (result.place) places.set(result.place.id, result as ResolvedPlaceResult);
 }
 
 export function getRememberedPlace(id: string) {
-  return cache.get(id);
+  return places.get(id);
+}
+
+export function getRememberedResolution(id: string) {
+  return resolutions.get(id);
 }

@@ -22,6 +22,8 @@ function AppStack() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="resolve" options={{ title: 'Finding the place', presentation: 'card' }} />
         <Stack.Screen name="place/[id]" options={{ title: 'Place details' }} />
+        <Stack.Screen name="candidates/[resolutionId]" options={{ title: 'Choose the branch' }} />
+        <Stack.Screen name="unverified/[resolutionId]" options={{ title: 'Unverified result' }} />
       </Stack>
     </PlacesProvider>
   );

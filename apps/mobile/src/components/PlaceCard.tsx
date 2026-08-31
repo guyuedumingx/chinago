@@ -1,21 +1,22 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ConfidenceBadge } from '@/components/ConfidenceBadge';
 import { colors, radii, spacing } from '@/theme';
-import type { PlaceResult } from '@/types';
+import type { ResolvedPlaceResult } from '@/types';
 
-export function PlaceCard({ place, onPress }: { place: PlaceResult; onPress?: () => void }) {
+export function PlaceCard({ result, onPress }: { result: ResolvedPlaceResult; onPress?: () => void }) {
+  const { place } = result;
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.card, pressed && onPress ? styles.pressed : null]}>
       <View style={styles.topRow}>
         <View style={styles.titleBlock}>
           <Text style={styles.eyebrow}>{place.city}{place.district ? ` · ${place.district}` : ''}</Text>
-          <Text style={styles.nameEn}>{place.nameEn}</Text>
-          <Text style={styles.nameZh}>{place.nameZh}{place.branch ? `（${place.branch}）` : ''}</Text>
+          <Text style={styles.nameEn}>{place.nameEn || place.pinyin || place.nameZh}</Text>
+          <Text style={styles.nameZh}>{place.nameZh}{place.branchZh ? `（${place.branchZh}）` : ''}</Text>
         </View>
         {onPress ? <Text style={styles.arrow}>›</Text> : null}
       </View>
       <Text numberOfLines={2} style={styles.address}>{place.addressEn || place.addressZh}</Text>
-      <ConfidenceBadge confidence={place.confidence} verification={place.verification} />
+      <ConfidenceBadge confidence={result.confidence} verificationStatus={result.verificationStatus} />
     </Pressable>
   );
 }

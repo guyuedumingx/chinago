@@ -3,6 +3,7 @@ import { cors } from 'hono/cors';
 import type { Env } from './env';
 import { accountRoute } from './routes/account';
 import { resolveRoute } from './routes/resolve';
+import { resolutionsRoute } from './routes/resolutions';
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -21,11 +22,12 @@ app.get('/', (c) => c.json({
 
 app.get('/health', (c) => c.json({ ok: true, env: c.env.APP_ENV }));
 app.route('/v1/resolve', resolveRoute);
+app.route('/v1/resolutions', resolutionsRoute);
 app.route('/v1', accountRoute);
 
 app.onError((error, c) => {
   console.error(error);
-  return c.json({ error: 'Internal server error' }, 500);
+  return c.json({ error: 'Internal server error', code: 'INTERNAL_ERROR', requestId: null }, 500);
 });
 
 export default app;

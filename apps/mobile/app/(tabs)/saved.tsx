@@ -27,8 +27,8 @@ export default function SavedScreen() {
           </View>
         ) : (
           <View style={styles.list}>
-            {saved.map((place) => (
-              <PlaceCard key={place.id} place={place} onPress={() => router.push({ pathname: '/place/[id]', params: { id: place.id } })} />
+            {saved.map((result) => (
+              <PlaceCard key={result.place.id} result={result} onPress={() => router.push({ pathname: '/place/[id]', params: { id: result.place.id } })} />
             ))}
           </View>
         )}

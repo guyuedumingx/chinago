@@ -1,8 +1,9 @@
 import { Linking, Platform } from 'react-native';
-import type { PlaceResult } from '@/types';
+import type { ResolvedPlaceResult } from '@/types';
 
-export async function openAmap(place: PlaceResult) {
-  const keyword = encodeURIComponent(`${place.nameZh} ${place.addressZh}`);
+export async function openAmap(result: ResolvedPlaceResult) {
+  const { place } = result;
+  const keyword = encodeURIComponent(result.actions.amapSearchText);
   const center =
     place.longitude != null && place.latitude != null
       ? `&center=${place.longitude},${place.latitude}`
@@ -11,7 +12,8 @@ export async function openAmap(place: PlaceResult) {
   await Linking.openURL(url);
 }
 
-export async function openAppleMaps(place: PlaceResult) {
+export async function openAppleMaps(result: ResolvedPlaceResult) {
+  const { place } = result;
   const query = encodeURIComponent(`${place.nameZh} ${place.addressZh}`);
   await Linking.openURL(`https://maps.apple.com/?q=${query}`);
 }

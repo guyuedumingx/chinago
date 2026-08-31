@@ -6,7 +6,7 @@ export const accountRoute = new Hono<{ Bindings: Env }>();
 
 accountRoute.get('/me', async (c) => {
   const userId = await getAuthenticatedUserId(c.req.raw, c.env);
-  if (!userId) return c.json({ error: 'Unauthorized' }, 401);
+  if (!userId) return c.json({ error: 'Unauthorized', code: 'UNAUTHORIZED', requestId: null }, 401);
 
   const entitlement = await c.env.DB.prepare(
     `SELECT entitlement_key, plan, status, provider, expires_at
@@ -18,7 +18,7 @@ accountRoute.get('/me', async (c) => {
 
 accountRoute.get('/saved', async (c) => {
   const userId = await getAuthenticatedUserId(c.req.raw, c.env);
-  if (!userId) return c.json({ error: 'Unauthorized' }, 401);
+  if (!userId) return c.json({ error: 'Unauthorized', code: 'UNAUTHORIZED', requestId: null }, 401);
 
   const rows = await c.env.DB.prepare(
     `SELECT p.* FROM saved_places s
@@ -32,7 +32,7 @@ accountRoute.get('/saved', async (c) => {
 
 accountRoute.post('/saved/:placeId', async (c) => {
   const userId = await getAuthenticatedUserId(c.req.raw, c.env);
-  if (!userId) return c.json({ error: 'Unauthorized' }, 401);
+  if (!userId) return c.json({ error: 'Unauthorized', code: 'UNAUTHORIZED', requestId: null }, 401);
   const placeId = c.req.param('placeId');
 
   await c.env.DB.prepare(
@@ -43,7 +43,7 @@ accountRoute.post('/saved/:placeId', async (c) => {
 
 accountRoute.delete('/saved/:placeId', async (c) => {
   const userId = await getAuthenticatedUserId(c.req.raw, c.env);
-  if (!userId) return c.json({ error: 'Unauthorized' }, 401);
+  if (!userId) return c.json({ error: 'Unauthorized', code: 'UNAUTHORIZED', requestId: null }, 401);
   await c.env.DB.prepare(`DELETE FROM saved_places WHERE user_id = ? AND place_id = ?`)
     .bind(userId, c.req.param('placeId'))
     .run();

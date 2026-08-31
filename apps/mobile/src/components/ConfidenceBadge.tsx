@@ -1,14 +1,17 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { colors, radii } from '@/theme';
-import type { VerificationLevel } from '@/types';
+import type { VerificationStatus } from '@/types';
 
-export function ConfidenceBadge({ confidence, verification }: { confidence: number; verification: VerificationLevel }) {
-  const strong = verification === 'verified-poi' && confidence >= 0.8;
-  const label = strong
-    ? `${Math.round(confidence * 100)}% verified match`
-    : verification === 'candidate'
-      ? `${Math.round(confidence * 100)}% likely match`
-      : 'AI estimate — verify before travel';
+const labels: Record<VerificationStatus, string> = {
+  verified: 'Verified match',
+  likely: 'Likely match',
+  ambiguous: 'Needs confirmation',
+  unverified: 'Unverified'
+};
+
+export function ConfidenceBadge({ confidence, verificationStatus }: { confidence: number; verificationStatus: VerificationStatus }) {
+  const strong = verificationStatus === 'verified';
+  const label = `${labels[verificationStatus]} · ${Math.round(confidence * 100)}% confidence`;
 
   return (
     <View style={[styles.badge, !strong && styles.badgeWarning]}>

@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { Screen } from '@/components/Screen';
 import { resolvePlace } from '@/lib/api';
-import { rememberPlace } from '@/store/sessionResults';
+import { rememberResolution } from '@/store/sessionResults';
 import { colors, radii, spacing } from '@/theme';
 import type { ResolveInput } from '@/types';
 
@@ -40,9 +40,15 @@ export default function ResolveScreen() {
     }
     setError(null);
     try {
-      const place = await resolvePlace(input);
-      rememberPlace(place);
-      router.replace({ pathname: '/place/[id]', params: { id: place.id } });
+      const result = await resolvePlace(input);
+      rememberResolution(result);
+      if (result.verificationStatus === 'ambiguous') {
+        router.replace({ pathname: '/candidates/[resolutionId]', params: { resolutionId: result.resolutionId } });
+      } else if (result.place) {
+        router.replace({ pathname: '/place/[id]', params: { id: result.place.id } });
+      } else {
+        router.replace({ pathname: '/unverified/[resolutionId]', params: { resolutionId: result.resolutionId } });
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'We could not resolve this place.');
     }

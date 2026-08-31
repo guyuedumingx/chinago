@@ -8,41 +8,41 @@ import {
   useMemo,
   useState
 } from 'react';
-import type { PlaceResult } from '@/types';
+import type { ResolvedPlaceResult } from '@/types';
 
-const STORAGE_KEY = 'chinago:saved-places:v1';
+const STORAGE_KEY = 'chinago:saved-places:v2';
 
 type PlacesContextValue = {
-  saved: PlaceResult[];
+  saved: ResolvedPlaceResult[];
   loaded: boolean;
-  save: (place: PlaceResult) => Promise<void>;
+  save: (place: ResolvedPlaceResult) => Promise<void>;
   remove: (id: string) => Promise<void>;
   isSaved: (id: string) => boolean;
-  get: (id: string) => PlaceResult | undefined;
+  get: (id: string) => ResolvedPlaceResult | undefined;
 };
 
 const PlacesContext = createContext<PlacesContextValue | null>(null);
 
 export function PlacesProvider({ children }: PropsWithChildren) {
-  const [saved, setSaved] = useState<PlaceResult[]>([]);
+  const [saved, setSaved] = useState<ResolvedPlaceResult[]>([]);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY)
       .then((raw) => {
-        if (raw) setSaved(JSON.parse(raw) as PlaceResult[]);
+        if (raw) setSaved(JSON.parse(raw) as ResolvedPlaceResult[]);
       })
       .finally(() => setLoaded(true));
   }, []);
 
-  const commit = useCallback(async (next: PlaceResult[]) => {
+  const commit = useCallback(async (next: ResolvedPlaceResult[]) => {
     setSaved(next);
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next));
   }, []);
 
   const save = useCallback(
-    async (place: PlaceResult) => {
-      const next = [place, ...saved.filter((item) => item.id !== place.id)];
+    async (result: ResolvedPlaceResult) => {
+      const next = [result, ...saved.filter((item) => item.place.id !== result.place.id)];
       await commit(next);
     },
     [commit, saved]
@@ -50,7 +50,7 @@ export function PlacesProvider({ children }: PropsWithChildren) {
 
   const remove = useCallback(
     async (id: string) => {
-      await commit(saved.filter((item) => item.id !== id));
+      await commit(saved.filter((item) => item.place.id !== id));
     },
     [commit, saved]
   );
@@ -61,8 +61,8 @@ export function PlacesProvider({ children }: PropsWithChildren) {
       loaded,
       save,
       remove,
-      isSaved: (id) => saved.some((item) => item.id === id),
-      get: (id) => saved.find((item) => item.id === id)
+      isSaved: (id) => saved.some((item) => item.place.id === id),
+      get: (id) => saved.find((item) => item.place.id === id)
     }),
     [loaded, remove, save, saved]
   );
